@@ -1,0 +1,15 @@
+# Obsidian local workspace state
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+
+# Obsidian transient files
+.trash/
+.obsidian/cache/
+
+# Local detached Git metadata used by Codex sandbox
+git_meta_test/
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini

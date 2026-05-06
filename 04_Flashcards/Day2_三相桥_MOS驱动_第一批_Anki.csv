@@ -1,0 +1,11 @@
+Front,Back,Tags,Source
+"三相电机驱动为什么通常需要 6 个 MOSFET？","因为 U/V/W 三相各需要一个半桥，每个半桥由高边 MOS 和低边 MOS 组成，所以一共 6 个 MOSFET。","motor three_phase_bridge mosfet","Day2_三相桥_MOSFET_栅极驱动"
+"一个三相桥半桥由哪几部分组成？","一个半桥由一个高边 MOS、一个相输出点和一个低边 MOS 组成。相输出点连接到电机的 U/V/W 某一相。","motor half_bridge mosfet","Day2_三相桥_MOSFET_栅极驱动"
+"在三相逆变器状态法中，某一相为 `1` 表示什么？","表示这一相的高边 MOS 导通、低边 MOS 关断，该相被接到 VBUS+。","motor inverter_state","Day2_三相桥_MOSFET_栅极驱动"
+"在三相逆变器状态法中，某一相为 `0` 表示什么？","表示这一相的高边 MOS 关断、低边 MOS 导通，该相被接到 GND。","motor inverter_state","Day2_三相桥_MOSFET_栅极驱动"
+"`ABC = 100` 表示三相分别接到哪里，合成磁场大致指向哪里？","A 相接 VBUS+，B/C 相接 GND，合成定子磁场大致指向 A 相。","motor six_step_commutation","Day2_三相桥_MOSFET_栅极驱动"
+"`ABC = 110` 表示三相分别接到哪里，合成磁场大致指向哪里？","A/B 相接 VBUS+，C 相接 GND，合成定子磁场大致指向 A/B 中间。","motor six_step_commutation","Day2_三相桥_MOSFET_栅极驱动"
+"为什么 `000` 和 `111` 在六步换相里不产生有效驱动？","因为三相都被接到同一电位，没有相间电压差，因此不会形成有效驱动电流。","motor inverter_state svpwm","Day2_三相桥_MOSFET_栅极驱动"
+"什么是三相桥里的直通？","直通是同一半桥的高边 MOS 和低边 MOS 同时导通，使 VBUS+ 直接通过 MOS 接到 GND，形成近似短路。","motor half_bridge fault","Day2_三相桥_MOSFET_栅极驱动"
+"死区时间的作用是什么？","死区时间是在上下管切换时留出的短暂空档，用来避免 MOS 开关延迟导致上下管同时导通。","motor dead_time mosfet","Day2_三相桥_MOSFET_栅极驱动"
+"为什么 MCU 不能直接驱动功率 MOSFET？","MCU GPIO 的驱动电流和电压不足，无法可靠快速充放 MOS 栅极，也缺少高边驱动、欠压保护和故障反馈能力。","motor gate_driver mcu","Day2_三相桥_MOSFET_栅极驱动"

@@ -9,6 +9,11 @@
 # Local detached Git metadata used by Codex sandbox
 git_meta_test/
 
+# Mochi local secrets and upload state
+System/Tools/.mochi.env
+System/Tools/.mochi_deck_map.json
+System/Tools/.mochi_uploaded.json
+
 # OS noise
 .DS_Store
 Thumbs.db

@@ -1,0 +1,11 @@
+Front,Back,Tags,Source
+SW 振铃的本质是什么？,SW 振铃本质上是寄生电感和寄生电容被高速开关边沿激发后的 LC 振荡，表现为过冲、下冲和逐渐衰减的高频摆动。,#dcdc #sw #ringing #lc #user_question #project/电机学,DCDC 电源测试核心参数 / 用户追问 2026-06-19
+DCDC 中哪些寄生参数容易形成 SW 振铃？,常见寄生电感来自布线、过孔、封装和热回路；常见寄生电容来自 MOSFET `Coss/Cds`、二极管结电容、SW 铜皮对地电容和探头输入电容。,#dcdc #sw #parasitic_layout #user_question #project/电机学,DCDC 电源测试核心参数 / 用户追问 2026-06-19
+为什么 SW 每次快速翻转都会激发振铃？,快速开关边沿相当于给寄生 LC 网络注入能量，电感和电容之间来回交换能量，于是出现过冲、下冲和振铃，随后被等效电阻和损耗耗散。,#dcdc #sw #ringing #cause #user_question #project/电机学,DCDC 电源测试核心参数 / 用户追问 2026-06-19
+SW 振铃频率和寄生 L/C 的关系是什么？,振铃频率可用 `f_ring ≈ 1 / (2π√(L_parasitic × C_parasitic))` 建立直觉；寄生 L 或 C 越大，谐振频率通常越低。,#dcdc #sw #ringing #formula #user_question #project/电机学,DCDC 电源测试核心参数 / 用户追问 2026-06-19
+为什么示波器长地线可能制造“假振铃”？,长地线会引入额外寄生电感，和探头输入电容、被测节点高频噪声形成额外环路，可能放大尖峰或制造测量假象。,#dcdc #oscilloscope #measurement_ringing #user_question #project/电机学,DCDC 电源测试核心参数 / 用户追问 2026-06-19
+判断 SW 振铃前为什么要更换探头接地方式复测？,因为普通长地线测到的振铃可能包含测量假象；用短地弹簧、短 pigtail 或差分探头复测，才能更接近真实 SW 波形。,#dcdc #oscilloscope #measurement #user_question #project/电机学,DCDC 电源测试核心参数 / 用户追问 2026-06-19
+最好的实际 SW 波形是否应该完全没有振铃？,不是。实际 SW 波形通常仍会有少量过冲、下冲或振铃；工程目标是让它幅度可控、快速衰减、不超规格、不影响系统。,#dcdc #sw #waveform #user_question #project/电机学,DCDC 电源测试核心参数 / 用户追问 2026-06-19
+硬件工程师处理 SW 振铃的目标是什么？,不是绝对消灭振铃，而是控制 `Vsw_max/Vsw_min`、衰减时间、EMI、对 `Vout/FB` 和敏感信号的影响，让系统稳定可靠运行。,#dcdc #sw #ringing #engineering_judgment #user_question #project/电机学,DCDC 电源测试核心参数 / 用户追问 2026-06-19
+为什么不能为了压 SW 振铃无限放慢开关边沿？,放慢边沿可以降低部分振铃和 EMI，但会增加开关损耗、降低效率并提高芯片或 MOSFET 温升，所以需要在噪声、效率、温升和可靠性之间折中。,#dcdc #sw #ringing #tradeoff #user_question #project/电机学,DCDC 电源测试核心参数 / 用户追问 2026-06-19
+SW 波形中的绝对最大额定值主要看 datasheet 的哪个参数？,主要看 DCDC 芯片 datasheet 的 `Absolute Maximum Ratings` 中 SW/LX/PH 等开关节点引脚电压范围，并用实测 `Vsw_max/Vsw_min` 对照且留裕量。,#dcdc #sw #absolute_maximum_rating #user_question #project/电机学,DCDC 电源测试核心参数 / 用户追问 2026-06-19

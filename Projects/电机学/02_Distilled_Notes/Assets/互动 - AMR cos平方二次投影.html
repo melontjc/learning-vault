@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>互动 - AMR cos平方二次投影</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --ink: #111827;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --blue: #2563eb;
+      --red: #dc2626;
+      --green: #16a34a;
+      --orange: #ea580c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 30px;
+      line-height: 1.25;
+    }
+
+    .lead {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.7;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: minmax(560px, 1fr) 340px;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 0 12px 30px rgb(15 23 42 / 7%);
+    }
+
+    .svg-card {
+      padding: 18px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 16px;
+      background: #f8fafc;
+    }
+
+    .control-card {
+      padding: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+    }
+
+    .theta-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 10px 0 16px;
+    }
+
+    .theta-readout strong {
+      font-size: 42px;
+      letter-spacing: -0.03em;
+    }
+
+    .theta-readout span {
+      color: var(--muted);
+    }
+
+    .preset {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 20px;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: #ffffff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .formula {
+      margin: 18px 0;
+      padding: 14px;
+      border-radius: 14px;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+
+    .metric {
+      display: grid;
+      grid-template-columns: 84px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      margin: 12px 0;
+      font-size: 15px;
+    }
+
+    .metric .name {
+      color: var(--muted);
+    }
+
+    .bar {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: var(--blue);
+    }
+
+    .fill.red {
+      background: var(--red);
+    }
+
+    .fill.green {
+      background: var(--green);
+    }
+
+    .explain {
+      margin-top: 18px;
+      padding: 14px;
+      border-left: 4px solid var(--orange);
+      background: #fff7ed;
+      border-radius: 12px;
+      color: #7c2d12;
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .note {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 920px) {
+      main {
+        padding: 18px;
+      }
+
+      .board {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>AMR cos²θ 二次投影互动演示</h1>
+    <p class="lead">
+      拖动 θ。观察红色磁化方向 M、绿色“第一次投影”与蓝色“第二次投影”如何变化。
+      核心结论：第一个 cosθ 来自把电流投到 M，第二个 cosθ 来自把沿 M 的电场投回 I。
+    </p>
+
+    <section class="board">
+      <div class="card svg-card">
+        <svg id="scene" viewBox="0 0 760 500" role="img" aria-label="AMR cos平方二次投影互动图">
+          <defs>
+            <marker id="arrowDark" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L9,3 L0,6 Z" fill="#111827"></path>
+            </marker>
+            <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L9,3 L0,6 Z" fill="#dc2626"></path>
+            </marker>
+            <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L9,3 L0,6 Z" fill="#16a34a"></path>
+            </marker>
+            <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L9,3 L0,6 Z" fill="#2563eb"></path>
+            </marker>
+          </defs>
+
+          <rect x="28" y="28" width="704" height="444" rx="22" fill="#ffffff" stroke="#cbd5e1"></rect>
+
+          <text x="68" y="72" font-size="22" font-weight="700" fill="#111827">方向关系</text>
+          <text x="68" y="101" font-size="15" fill="#475569">I 是电流/测量方向；M 是磁化方向；θ 是两者夹角。</text>
+
+          <line x1="120" y1="260" x2="640" y2="260" stroke="#e2e8f0" stroke-width="2"></line>
+          <line id="iAxis" x1="140" y1="260" x2="620" y2="260" stroke="#111827" stroke-width="5" marker-end="url(#arrowDark)"></line>
+          <text x="622" y="266" font-size="20" fill="#111827">I / J</text>
+
+          <circle id="originDot" cx="250" cy="260" r="5" fill="#111827"></circle>
+          <path id="thetaArc" d="" fill="none" stroke="#64748b" stroke-width="3"></path>
+          <text id="thetaText" x="0" y="0" font-size="18" fill="#475569">θ</text>
+
+          <line id="mLine" x1="250" y1="260" x2="250" y2="260" stroke="#dc2626" stroke-width="6" marker-end="url(#arrowRed)"></line>
+          <text id="mLabel" x="0" y="0" font-size="22" font-weight="700" fill="#dc2626">M</text>
+
+          <line id="projM" x1="250" y1="260" x2="250" y2="260" stroke="#16a34a" stroke-width="7" marker-end="url(#arrowGreen)"></line>
+          <text id="projMLabel" x="0" y="0" font-size="16" fill="#166534">J cosθ</text>
+
+          <line id="projBack" x1="250" y1="260" x2="250" y2="260" stroke="#2563eb" stroke-width="5" stroke-dasharray="8 6" marker-end="url(#arrowBlue)"></line>
+          <text id="projBackLabel" x="0" y="0" font-size="16" fill="#1d4ed8">再投回 I</text>
+
+          <circle id="firstPoint" cx="250" cy="260" r="6" fill="#16a34a"></circle>
+          <circle id="secondPoint" cx="250" cy="260" r="6" fill="#2563eb"></circle>
+
+          <rect x="64" y="354" width="632" height="78" rx="16" fill="#f8fafc" stroke="#e2e8f0"></rect>
+          <text id="stepText" x="92" y="390" font-size="19" font-weight="700" fill="#111827">当前状态</text>
+          <text id="meaningText" x="92" y="420" font-size="16" fill="#475569">拖动滑块开始观察。</text>
+        </svg>
+
+        <div class="legend">
+          <span><i class="dot" style="background:#dc2626"></i>M：磁化方向</span>
+          <span><i class="dot" style="background:#16a34a"></i>第一次投影：J cosθ</span>
+          <span><i class="dot" style="background:#2563eb"></i>第二次投影：再乘 cosθ</span>
+        </div>
+      </div>
+
+      <aside class="card control-card">
+        <label for="theta">θ：电流方向 I 到磁化方向 M 的夹角</label>
+        <input id="theta" type="range" min="0" max="360" value="45" step="1">
+
+        <div class="theta-readout">
+          <strong id="thetaValue">45°</strong>
+          <span id="periodHint">θ 和 θ+180° 的 cos² 相同</span>
+        </div>
+
+        <div class="preset">
+          <button type="button" data-angle="0">0°</button>
+          <button type="button" data-angle="45">45°</button>
+          <button type="button" data-angle="90">90°</button>
+          <button type="button" data-angle="135">135°</button>
+          <button type="button" data-angle="180">180°</button>
+          <button type="button" data-angle="270">270°</button>
+        </div>
+
+        <div class="formula">
+          R(θ) = R_perp + ΔR · cos²θ<br>
+          ΔR = R_parallel - R_perp
+        </div>
+
+        <div class="metric">
+          <span class="name">cosθ</span>
+          <span class="bar"><span id="cosFill" class="fill red"></span></span>
+          <strong id="cosValue">0.707</strong>
+        </div>
+        <div class="metric">
+          <span class="name">cos²θ</span>
+          <span class="bar"><span id="cos2Fill" class="fill green"></span></span>
+          <strong id="cos2Value">0.500</strong>
+        </div>
+        <div class="metric">
+          <span class="name">R(θ)</span>
+          <span class="bar"><span id="rFill" class="fill"></span></span>
+          <strong id="rValue">0.500</strong>
+        </div>
+
+        <div class="explain" id="explain">
+          45° 时，第一次投影剩下 0.707J；再投回 I 方向又乘 0.707，所以贡献变成 0.5J。
+        </div>
+
+        <p class="note">
+          这里把 R_perp 归一化为 0、R_parallel 归一化为 1，因此 R(θ) 的条形长度就是 cos²θ。真实器件还会叠加 offset、温漂、磁场窗口和电桥误差。
+        </p>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const slider = document.getElementById("theta");
+    const thetaValue = document.getElementById("thetaValue");
+    const periodHint = document.getElementById("periodHint");
+    const mLine = document.getElementById("mLine");
+    const mLabel = document.getElementById("mLabel");
+    const thetaArc = document.getElementById("thetaArc");
+    const thetaText = document.getElementById("thetaText");
+    const projM = document.getElementById("projM");
+    const projBack = document.getElementById("projBack");
+    const projMLabel = document.getElementById("projMLabel");
+    const projBackLabel = document.getElementById("projBackLabel");
+    const firstPoint = document.getElementById("firstPoint");
+    const secondPoint = document.getElementById("secondPoint");
+    const stepText = document.getElementById("stepText");
+    const meaningText = document.getElementById("meaningText");
+    const cosValue = document.getElementById("cosValue");
+    const cos2Value = document.getElementById("cos2Value");
+    const rValue = document.getElementById("rValue");
+    const cosFill = document.getElementById("cosFill");
+    const cos2Fill = document.getElementById("cos2Fill");
+    const rFill = document.getElementById("rFill");
+    const explain = document.getElementById("explain");
+
+    const origin = { x: 250, y: 260 };
+    const mLength = 185;
+    const projectionScale = 165;
+
+    function pointOnCircle(radius, deg) {
+      const rad = deg * Math.PI / 180;
+      return {
+        x: origin.x + radius * Math.cos(rad),
+        y: origin.y - radius * Math.sin(rad)
+      };
+    }
+
+    function arcPath(radius, deg) {
+      const clamped = Math.max(0, Math.min(359.999, deg));
+      const start = pointOnCircle(radius, 0);
+      const end = pointOnCircle(radius, clamped);
+      const largeArc = clamped > 180 ? 1 : 0;
+      const sweep = 0;
+      return `M ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArc} ${sweep} ${end.x} ${end.y}`;
+    }
+
+    function fixed(value) {
+      if (Math.abs(value) < 0.0005) return "0.000";
+      return value.toFixed(3);
+    }
+
+    function update(angle) {
+      const deg = Number(angle);
+      const rad = deg * Math.PI / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const cos2 = cos * cos;
+
+      const mEnd = {
+        x: origin.x + mLength * cos,
+        y: origin.y - mLength * sin
+      };
+      mLine.setAttribute("x2", mEnd.x);
+      mLine.setAttribute("y2", mEnd.y);
+      mLabel.setAttribute("x", mEnd.x + (cos >= 0 ? 10 : -28));
+      mLabel.setAttribute("y", mEnd.y - 10);
+
+      thetaArc.setAttribute("d", arcPath(48, deg));
+      const labelPoint = pointOnCircle(66, Math.min(deg / 2, 170));
+      thetaText.setAttribute("x", labelPoint.x);
+      thetaText.setAttribute("y", labelPoint.y + 6);
+
+      const signedProj = projectionScale * cos;
+      const first = {
+        x: origin.x + signedProj * cos,
+        y: origin.y - signedProj * sin
+      };
+      const second = {
+        x: origin.x + projectionScale * cos2,
+        y: origin.y
+      };
+
+      projM.setAttribute("x2", first.x);
+      projM.setAttribute("y2", first.y);
+      firstPoint.setAttribute("cx", first.x);
+      firstPoint.setAttribute("cy", first.y);
+      projMLabel.setAttribute("x", first.x + 10);
+      projMLabel.setAttribute("y", first.y - 10);
+
+      projBack.setAttribute("x1", first.x);
+      projBack.setAttribute("y1", first.y);
+      projBack.setAttribute("x2", second.x);
+      projBack.setAttribute("y2", second.y);
+      secondPoint.setAttribute("cx", second.x);
+      secondPoint.setAttribute("cy", second.y);
+      projBackLabel.setAttribute("x", (first.x + second.x) / 2 + 8);
+      projBackLabel.setAttribute("y", (first.y + second.y) / 2 - 8);
+
+      thetaValue.textContent = `${deg}°`;
+      cosValue.textContent = fixed(cos);
+      cos2Value.textContent = fixed(cos2);
+      rValue.textContent = fixed(cos2);
+      cosFill.style.width = `${Math.abs(cos) * 100}%`;
+      cos2Fill.style.width = `${cos2 * 100}%`;
+      rFill.style.width = `${cos2 * 100}%`;
+
+      if (deg === 0 || deg === 180 || deg === 360) {
+        stepText.textContent = "M 与 I 共线：电阻贡献最大";
+        meaningText.textContent = "0° 和 180° 的 cos² 都等于 1，所以 AMR 单电阻分不清正反方向。";
+      } else if (deg === 90 || deg === 270) {
+        stepText.textContent = "M 与 I 垂直：电阻贡献最小";
+        meaningText.textContent = "第一次投影已经是 0，后面再怎么投回 I，也没有沿 M 的贡献。";
+      } else {
+        stepText.textContent = "中间角度：两次投影相乘";
+        meaningText.textContent = "先乘一次 cosθ 得到沿 M 的分量，再乘一次 cosθ 得到电压表沿 I 能看到的分量。";
+      }
+
+      const paired = (deg + 180) % 360;
+      periodHint.textContent = `${deg}° 和 ${paired}° 的 cos² 相同`;
+
+      const signNote = cos < 0
+        ? "注意：cosθ 为负，第一次投影落在 M 的反向；但第二次投回 I 后仍得到正的 cos²θ。"
+        : "cosθ 为正，第一次投影和 M 同向；第二次投回 I 后得到 cos²θ。";
+      explain.textContent = `${deg}° 时，cosθ = ${fixed(cos)}，cos²θ = ${fixed(cos2)}。${signNote}`;
+    }
+
+    slider.addEventListener("input", (event) => update(event.target.value));
+
+    document.querySelectorAll("[data-angle]").forEach((button) => {
+      button.addEventListener("click", () => {
+        slider.value = button.dataset.angle;
+        update(slider.value);
+      });
+    });
+
+    update(slider.value);
+  </script>
+</body>
+</html>

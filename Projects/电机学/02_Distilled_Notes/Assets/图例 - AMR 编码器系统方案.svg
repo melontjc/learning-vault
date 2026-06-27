@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="500" viewBox="0 0 1120 500">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3 L0,6 Z" fill="#1f2937"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="500" fill="#f8fafc"/>
+  <text x="38" y="48" font-family="Arial, 'PingFang SC', sans-serif" font-size="26" font-weight="700" fill="#111827">AMR 在磁编码器里的三种典型落地方案</text>
+
+  <g transform="translate(55 105)">
+    <rect x="0" y="0" width="310" height="310" rx="22" fill="#eff6ff" stroke="#60a5fa" stroke-width="3"/>
+    <text x="28" y="40" font-family="Arial, 'PingFang SC', sans-serif" font-size="22" font-weight="700" fill="#1e3a8a">方案 A：180° 绝对角</text>
+    <circle cx="85" cy="105" r="45" fill="#ffffff" stroke="#1f2937" stroke-width="2"/>
+    <path d="M85,60 A45,45 0 0,1 85,150 Z" fill="#ef4444"/>
+    <path d="M85,60 A45,45 0 0,0 85,150 Z" fill="#3b82f6"/>
+    <text x="48" y="176" font-family="Arial, 'PingFang SC', sans-serif" font-size="16" fill="#475569">径向磁化轴端磁铁</text>
+    <rect x="178" y="78" width="78" height="52" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <text x="195" y="111" font-family="Arial, 'PingFang SC', sans-serif" font-size="18" fill="#1e40af">AMR</text>
+    <line x1="132" y1="105" x2="174" y2="105" stroke="#1f2937" stroke-width="3" marker-end="url(#arrow)"/>
+    <line x1="217" y1="130" x2="217" y2="180" stroke="#1f2937" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="145" y="212" font-family="Arial, 'PingFang SC', sans-serif" font-size="17" fill="#111827">sin/cos → atan2/2</text>
+    <text x="32" y="260" font-family="Arial, 'PingFang SC', sans-serif" font-size="17" fill="#475569">适合：180° 行程、偶数极对 BLDC</text>
+    <text x="32" y="288" font-family="Arial, 'PingFang SC', sans-serif" font-size="17" fill="#b45309">风险：不能天然区分 θ 与 θ+180°</text>
+  </g>
+
+  <g transform="translate(405 105)">
+    <rect x="0" y="0" width="330" height="310" rx="22" fill="#ecfdf5" stroke="#34d399" stroke-width="3"/>
+    <text x="28" y="40" font-family="Arial, 'PingFang SC', sans-serif" font-size="22" font-weight="700" fill="#065f46">方案 B：AMR + Hall 扩展 360°</text>
+    <rect x="38" y="82" width="105" height="62" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <text x="57" y="120" font-family="Arial, 'PingFang SC', sans-serif" font-size="18" fill="#1e40af">AMR 精角</text>
+    <rect x="38" y="172" width="105" height="62" rx="12" fill="#ffffff" stroke="#16a34a" stroke-width="2"/>
+    <text x="55" y="210" font-family="Arial, 'PingFang SC', sans-serif" font-size="18" fill="#166534">Hall 象限</text>
+    <line x1="150" y1="113" x2="210" y2="145" stroke="#1f2937" stroke-width="3" marker-end="url(#arrow)"/>
+    <line x1="150" y1="203" x2="210" y2="170" stroke="#1f2937" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="212" y="122" width="78" height="72" rx="14" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+    <text x="229" y="151" font-family="Arial, 'PingFang SC', sans-serif" font-size="18" fill="#111827">MCU</text>
+    <text x="224" y="178" font-family="Arial, 'PingFang SC', sans-serif" font-size="16" fill="#475569">融合</text>
+    <text x="30" y="260" font-family="Arial, 'PingFang SC', sans-serif" font-size="17" fill="#475569">适合：上电即要 0–360° 唯一转子角</text>
+    <text x="30" y="288" font-family="Arial, 'PingFang SC', sans-serif" font-size="17" fill="#b45309">风险：象限边界、方向、零位必须验证</text>
+  </g>
+
+  <g transform="translate(775 105)">
+    <rect x="0" y="0" width="310" height="310" rx="22" fill="#f5f3ff" stroke="#a78bfa" stroke-width="3"/>
+    <text x="28" y="40" font-family="Arial, 'PingFang SC', sans-serif" font-size="22" font-weight="700" fill="#5b21b6">方案 C：多极磁环/磁尺</text>
+    <circle cx="90" cy="115" r="58" fill="#ffffff" stroke="#1f2937" stroke-width="2"/>
+    <path d="M90,57 A58,58 0 0,1 140,86 L90,115 Z" fill="#ef4444"/>
+    <path d="M140,86 A58,58 0 0,1 140,144 L90,115 Z" fill="#3b82f6"/>
+    <path d="M140,144 A58,58 0 0,1 90,173 L90,115 Z" fill="#ef4444"/>
+    <path d="M90,173 A58,58 0 0,1 40,144 L90,115 Z" fill="#3b82f6"/>
+    <path d="M40,144 A58,58 0 0,1 40,86 L90,115 Z" fill="#ef4444"/>
+    <path d="M40,86 A58,58 0 0,1 90,57 L90,115 Z" fill="#3b82f6"/>
+    <rect x="190" y="90" width="72" height="50" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
+    <text x="208" y="122" font-family="Arial, 'PingFang SC', sans-serif" font-size="18" fill="#5b21b6">AMR</text>
+    <line x1="150" y1="115" x2="185" y2="115" stroke="#1f2937" stroke-width="3" marker-end="url(#arrow)"/>
+    <text x="32" y="225" font-family="Arial, 'PingFang SC', sans-serif" font-size="17" fill="#475569">输出：重复 sin/cos 或增量脉冲</text>
+    <text x="32" y="260" font-family="Arial, 'PingFang SC', sans-serif" font-size="17" fill="#475569">适合：速度/增量位置、输出端辅助测量</text>
+    <text x="32" y="288" font-family="Arial, 'PingFang SC', sans-serif" font-size="17" fill="#b45309">风险：绝对位置需 index/计数/基准</text>
+  </g>
+</svg>

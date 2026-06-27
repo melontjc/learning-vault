@@ -12,6 +12,30 @@ review_required: false
 review_tool: anki
 ```
 
+## 阅读导航
+
+- 先看结论
+  - [[#为什么单独补充|为什么单独补充]]
+  - [[#一句话结论|一句话结论]]
+  - [[#最小测试矩阵|最小测试矩阵]]
+- 五个核心测试
+  - [[#Top 1：输出电压准确度与线性/负载调整率|Top 1：输出电压准确度与调整率]]
+  - [[#Top 2：输出纹波与开关噪声|Top 2：输出纹波与开关噪声]]
+  - [[#Top 3：负载瞬态响应|Top 3：负载瞬态响应]]
+  - [[#Top 4：效率与温升|Top 4：效率与温升]]
+  - [[#Top 5：SW 节点/开关波形异常|Top 5：SW 节点波形异常]]
+- 看图/工程应用
+  - [[#图例：纹波到底长什么样|纹波图例]]
+  - [[#图例：SW 波形正常/异常对比|SW 波形对比图例]]
+  - [[#用户追问整理：振铃本质、工程目标和额定值|SW 振铃追问整理]]
+  - [[#测试记录表模板|测试记录表模板]]
+  - [[#最小判断流程|最小判断流程]]
+- 复习与来源
+  - [[#未进入 Top5 但要留意|未进入 Top5 但要留意]]
+  - [[#可复习卡片候选|可复习卡片候选]]
+  - [[#已审核闪卡|已审核闪卡]]
+  - [[#来源|来源]]
+
 ## 为什么单独补充
 
 这篇不进入主学习地图。它服务一个具体工作场景：你在做电机驱动板电源测试时，需要用尽量少的测试项判断 DCDC/供电芯片是否稳定，以及设计或 layout 是否有致命问题。
@@ -344,6 +368,150 @@ SW 节点是最吵、最危险、最能暴露 layout 问题的节点之一。
 - 邻近编码器、ADC、通信线被耦合干扰。
 - 芯片进入异常工作模式。
 
+### 图例：SW 波形正常/异常对比
+
+先记住：SW 节点本来就不是平滑直流，而是一个高速开关方波。判断重点不是“有没有一点尖峰”，而是：
+
+- 过冲/下冲有没有接近或超过芯片 SW 绝对最大额定值。
+- 振铃是不是很快衰减。
+- 振铃有没有同步污染到 `Vout`、`FB`、ADC、编码器或通信线。
+
+#### 1. 理想化正常形态
+
+```text
+Vsw
+Vin  ┌────────┐      ┌────────┐
+     │        │      │        │
+0 V ─┘        └──────┘        └────
+        Ton      Toff    Ton
+```
+
+理想上，Buck 的 SW 波形主要在 `0 V` 和 `Vin` 之间切换。真实板子上边沿附近通常会有少量尖峰和振铃，但应幅度可控、很快衰减，并且不越过器件规格。
+
+#### 2. 可接受/已改善：有少量过冲，但振铃很快被压住
+
+![ADI SW 节点振铃已被抑制的波形](https://www.analog.com/en/_/media/analog/en/landing-pages/technical-articles/the-unseen-ring/816454-fig-10.jpg?la=en&rev=51fe818852a44e3999ef04eb0d9ff633)
+
+图源：[Analog Devices: The Unseen Ring: Taming Parasitics in Buck Converters Using a Snubber](https://www.analog.com/en/resources/technical-articles/the-unseen-ring.html)
+
+这类波形可以作为“较健康”的直觉参考：
+
+1. 主体仍然是清楚的开关方波。
+2. 上升沿/下降沿附近有过冲或下冲，但振铃只持续很短时间。
+3. 是否合格不能只看图片，要回到 `Vsw_max / Vsw_min`、芯片绝对最大额定值、EMI 和系统噪声裕量。
+
+#### 3. 有问题：过冲高，后面拖着一串明显振铃
+
+![ADI SW 节点过冲与严重振铃波形](https://www.analog.com/en/_/media/analog/en/landing-pages/technical-articles/the-unseen-ring/816454-fig-05.jpg?la=en&rev=f59646ed49e141ef85c53040d0397a5d)
+
+图源：[Analog Devices: The Unseen Ring: Taming Parasitics in Buck Converters Using a Snubber](https://www.analog.com/en/resources/technical-articles/the-unseen-ring.html)
+
+这类波形重点看三件事：
+
+1. 上升沿后冲到高于 `Vin` 的尖峰，就是 `Vsw_max` 过冲。
+2. 尖峰后面一串逐渐衰减的高频摆动，就是 SW 振铃。
+3. 如果幅度大、持续久，通常要怀疑寄生电感/电容、热回路面积、输入电容位置、SW 铜皮面积、走线长度或 RC snubber/栅极电阻设置。
+
+#### 4. 先排除测量假振铃
+
+![ADI SW 节点不同探头接地方式下的测量对比](https://www.analog.com/en/_/media/images/analog-dialogue/en/volume-58/number-4/articles/lab-skills-for-switch-mode-power-supply-eval-part-1/710645-fig-09.svg?la=en&rev=b7b3577066b84934908b9294a7401779&sc_lang=en)
+
+图源：[Analog Devices: Lab Skills for Switch-Mode Power Supply Evaluation - Part 1](https://www.analog.com/en/resources/analog-dialogue/articles/lab-skills-for-switch-mode-power-supply-eval-part-1.html)
+
+如果用普通长地线测 SW，很容易把探头地线环路的寄生电感也测进去，看到比真实情况更夸张的尖峰和振铃。判断 layout 前，先用短地弹簧、短 pigtail 或合适差分探头复测。
+
+| 对比项 | 正常/可接受 | 有问题的振铃 |
+|---|---|---|
+| 主体波形 | `0 V` 和 `Vin` 之间切换清楚 | 主体仍切换，但边沿被大尖峰和振铃淹没 |
+| 过冲/下冲 | 有限，留有规格裕量 | 接近或超过 SW 绝对最大额定值 |
+| 衰减 | 1 到数个周期内明显衰减 | 持续很多周期，拖尾长 |
+| 影响 | 不明显污染 `Vout/FB` | 常同步污染输出、反馈或邻近敏感线 |
+| 常见原因 | 正常寄生参数，不一定需要整改 | 热回路大、输入电容远、SW 节点大、走线长、吸收不足 |
+
+### 用户追问整理：振铃本质、工程目标和额定值
+
+这部分来自实际追问，优先做成闪卡。
+
+#### 1. SW 振铃为什么会产生
+
+SW 振铃本质上是寄生电感和寄生电容被高速开关边沿激发后的 LC 振荡。
+
+DCDC 的 SW 节点在 MOSFET 导通/关断瞬间有很高的 `dV/dt` 和 `dI/dt`。实际 PCB、封装和器件都不是理想元件，会自然带有寄生参数：
+
+- 寄生电感：布线、过孔、封装引脚、MOSFET 回路、输入电容到芯片之间的热回路。
+- 寄生电容：MOSFET `Coss/Cds`、二极管结电容、SW 铜皮对地/对内层的寄生电容、探头输入电容。
+
+这些寄生 `L` 和 `C` 形成谐振网络。每次 SW 快速翻转，就像敲了一下这个网络，于是边沿后面出现过冲、下冲和逐渐衰减的高频振铃。
+
+```text
+快速开关边沿
+  -> 激发寄生 L/C
+  -> LC 储能来回交换
+  -> SW 过冲、下冲、振铃
+  -> 被等效电阻和损耗逐渐耗散
+```
+
+振铃频率可用下面的直觉公式估算：
+
+```text
+f_ring ≈ 1 / (2π√(L_parasitic × C_parasitic))
+```
+
+所以，布线、过孔、输入电容位置、MOSFET/芯片封装、SW 铜皮面积都会影响 SW 振铃。
+
+#### 2. 测试环境也可能制造假振铃
+
+示波器探头不是透明的。普通长地线会形成额外电感，探头输入会带来额外电容。长地线环路还容易像天线一样接收高频噪声。
+
+因此示波器上看到的 SW 振铃可能有三种情况：
+
+- 板子真实存在的 SW 振铃。
+- 探头和长地线引入的测量假振铃。
+- 真实振铃被错误测量方法进一步放大。
+
+排查时不要只测一次就下结论。应该用短地弹簧、短 pigtail 或合适差分探头复测，再判断是不是 layout 或器件问题。
+
+#### 3. 最好的 SW 波形也不等于完全没有振铃
+
+实际最好的 SW 波形，通常也会在开关瞬间有少量过冲、下冲或振铃。因为只要有高速开关，就一定存在寄生电感、寄生电容和有限的边沿速度。
+
+硬件工程师的目标不是把振铃绝对消灭，而是把它控制在可接受范围内：
+
+- `Vsw_max / Vsw_min` 不碰到器件极限，并留有可靠性裕量。
+- 振铃能快速衰减，不拖很多周期。
+- 不明显污染 `Vout`、`FB`、ADC、编码器、通信线。
+- EMI、效率、温升和长期可靠性仍然可接受。
+
+工程判断应该从“有没有振铃”变成“振铃多大、多久、是否超规格、是否影响系统”。
+
+如果为了压振铃把开关边沿做得太慢，也会带来代价：开关损耗上升、效率下降、芯片或 MOSFET 更热。所以 SW 波形优化本质上是噪声、损耗、温升和可靠性的折中。
+
+#### 4. 绝对最大额定值看哪里
+
+这里的芯片绝对最大额定值，主要指 DCDC 芯片 datasheet 里 SW/LX/PH 等开关节点引脚的电压范围。
+
+常见表项会出现在 `Absolute Maximum Ratings`，名称可能是：
+
+```text
+SW pin voltage
+LX pin voltage
+PH pin voltage
+SW to GND
+BOOT-SW voltage
+SW transient voltage
+```
+
+测 SW 波形时，要把：
+
+```text
+Vsw_max：SW 最高过冲
+Vsw_min：SW 最低下冲
+```
+
+拿去对照 datasheet 的 SW/LX/PH 引脚绝对最大额定值。
+
+注意：绝对最大额定值不是正常工作目标，而是不能越过的边界。设计上不能长期贴着它跑，需要留裕量。很多 datasheet 还会给瞬态脚注，例如允许 SW 在很短时间内低于地或高于某个值，持续时间可能写成 `for < 10 ns` 或 `transient`，这些脚注也要一起看。
+
 ### 怎么测
 
 仪器：
@@ -397,14 +565,14 @@ SW 节点是最吵、最危险、最能暴露 layout 问题的节点之一。
 
 更细一点可以加：
 
-| 补充项 | 记录 |
-|---|---|
-| 探头方式 | 短地弹簧 / 同轴 / 普通探头 |
-| 示波器带宽设置 | 20 MHz / full bandwidth |
-| 环境温度 |  |
-| 热稳定时间 |  |
+| 补充项          | 记录                          |
+| ------------ | --------------------------- |
+| 探头方式         | 短地弹簧 / 同轴 / 普通探头            |
+| 示波器带宽设置      | 20 MHz / full bandwidth     |
+| 环境温度         |                             |
+| 热稳定时间        |                             |
 | pass/fail 依据 | datasheet / 设计规格 / 负载芯片允许范围 |
-| 异常截图编号 |  |
+| 异常截图编号       |                             |
 
 ## 未进入 Top5 但要留意
 
@@ -445,10 +613,55 @@ SW 节点是最吵、最危险、最能暴露 layout 问题的节点之一。
 - Q: DCDC pass/fail 阈值应该从哪里来？
   A: 从该 rail 的设计规格、负载芯片允许电压范围、DCDC datasheet 和系统裕量来定，而不是凭感觉。
 
+## 已审核闪卡
+
+- Q: SW 振铃的本质是什么？
+  A: SW 振铃本质上是寄生电感和寄生电容被高速开关边沿激发后的 LC 振荡，表现为过冲、下冲和逐渐衰减的高频摆动。
+  Tags: dcdc sw ringing lc user_question
+  Source: DCDC 电源测试核心参数 / 用户追问 2026-06-19
+- Q: DCDC 中哪些寄生参数容易形成 SW 振铃？
+  A: 常见寄生电感来自布线、过孔、封装和热回路；常见寄生电容来自 MOSFET `Coss/Cds`、二极管结电容、SW 铜皮对地电容和探头输入电容。
+  Tags: dcdc sw parasitic_layout user_question
+  Source: DCDC 电源测试核心参数 / 用户追问 2026-06-19
+- Q: 为什么 SW 每次快速翻转都会激发振铃？
+  A: 快速开关边沿相当于给寄生 LC 网络注入能量，电感和电容之间来回交换能量，于是出现过冲、下冲和振铃，随后被等效电阻和损耗耗散。
+  Tags: dcdc sw ringing cause user_question
+  Source: DCDC 电源测试核心参数 / 用户追问 2026-06-19
+- Q: SW 振铃频率和寄生 L/C 的关系是什么？
+  A: 振铃频率可用 `f_ring ≈ 1 / (2π√(L_parasitic × C_parasitic))` 建立直觉；寄生 L 或 C 越大，谐振频率通常越低。
+  Tags: dcdc sw ringing formula user_question
+  Source: DCDC 电源测试核心参数 / 用户追问 2026-06-19
+- Q: 为什么示波器长地线可能制造“假振铃”？
+  A: 长地线会引入额外寄生电感，和探头输入电容、被测节点高频噪声形成额外环路，可能放大尖峰或制造测量假象。
+  Tags: dcdc oscilloscope measurement_ringing user_question
+  Source: DCDC 电源测试核心参数 / 用户追问 2026-06-19
+- Q: 判断 SW 振铃前为什么要更换探头接地方式复测？
+  A: 因为普通长地线测到的振铃可能包含测量假象；用短地弹簧、短 pigtail 或差分探头复测，才能更接近真实 SW 波形。
+  Tags: dcdc oscilloscope measurement user_question
+  Source: DCDC 电源测试核心参数 / 用户追问 2026-06-19
+- Q: 最好的实际 SW 波形是否应该完全没有振铃？
+  A: 不是。实际 SW 波形通常仍会有少量过冲、下冲或振铃；工程目标是让它幅度可控、快速衰减、不超规格、不影响系统。
+  Tags: dcdc sw waveform user_question
+  Source: DCDC 电源测试核心参数 / 用户追问 2026-06-19
+- Q: 硬件工程师处理 SW 振铃的目标是什么？
+  A: 不是绝对消灭振铃，而是控制 `Vsw_max/Vsw_min`、衰减时间、EMI、对 `Vout/FB` 和敏感信号的影响，让系统稳定可靠运行。
+  Tags: dcdc sw ringing engineering_judgment user_question
+  Source: DCDC 电源测试核心参数 / 用户追问 2026-06-19
+- Q: 为什么不能为了压 SW 振铃无限放慢开关边沿？
+  A: 放慢边沿可以降低部分振铃和 EMI，但会增加开关损耗、降低效率并提高芯片或 MOSFET 温升，所以需要在噪声、效率、温升和可靠性之间折中。
+  Tags: dcdc sw ringing tradeoff user_question
+  Source: DCDC 电源测试核心参数 / 用户追问 2026-06-19
+- Q: SW 波形中的绝对最大额定值主要看 datasheet 的哪个参数？
+  A: 主要看 DCDC 芯片 datasheet 的 `Absolute Maximum Ratings` 中 SW/LX/PH 等开关节点引脚电压范围，并用实测 `Vsw_max/Vsw_min` 对照且留裕量。
+  Tags: dcdc sw absolute_maximum_rating user_question
+  Source: DCDC 电源测试核心参数 / 用户追问 2026-06-19
+
 ## 来源
 
 - [TI: How the Switching Frequency Affects the Performance of Buck Converter](https://www.ti.com/lit/pdf/slvaed3)
 - [Analog Devices AN-1144: Measuring Output Ripple and Switching Transients in Switching Regulators](https://www.analog.com/en/resources/app-notes/an-1144.html)
+- [Analog Devices: Lab Skills for Switch-Mode Power Supply Evaluation - Part 1](https://www.analog.com/en/resources/analog-dialogue/articles/lab-skills-for-switch-mode-power-supply-eval-part-1.html)
 - [Analog Devices: Understanding Switching Regulator Output Artifacts Expedites Power Supply Design](https://www.analog.com/en/resources/analog-dialogue/articles/understanding-switching-reg-output-artifacts.html)
+- [Analog Devices: The Unseen Ring: Taming Parasitics in Buck Converters Using a Snubber](https://www.analog.com/en/resources/technical-articles/the-unseen-ring.html)
 - [MPS: Output Voltage Ripple Measurement and Reduction for DC/DC Voltage Regulators](https://www.monolithicpower.com/learning/resources/output-voltage-ripple-measurement-and-reduction-for-dc-dc-voltage-regulators)
 - [TI: Quick Reference Guide to TI Buck Switching DC/DC Application Notes](https://www.ti.com/lit/pdf/slva958)

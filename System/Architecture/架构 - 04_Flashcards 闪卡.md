@@ -38,7 +38,7 @@ Front,Back,Tags,Source
 导出命令示例：
 
 ```bash
-python3 System/Tools/mochi_export.py from-note "Projects/电机学/02_Distilled_Notes/笔记 - D04 - 编码器 TMR 与位置反馈.md" --project "电机学"
+python3 System/Tools/mochi_export.py from-note "Projects/电机学/02_Distilled_Notes/01_主线学习/笔记 - D04 - 编码器与位置反馈.md" --project "电机学"
 ```
 
 ## 制卡上限
